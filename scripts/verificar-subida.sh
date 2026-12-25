@@ -60,8 +60,14 @@ for token in "" "$cliente"; do
     esac
 done
 echo "ok: só administrador cria outros perfis"
+com_token() { curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $2" "http://127.0.0.1:9090$1"; }
+for rota in /api/clientes /api/relatorios/dashboard /api/cache/statistics; do
+    [ "$(com_token "$rota" "$cliente")" = 403 ] || falhar "cliente comum acessa $rota"
+done
+echo "ok: cliente comum não vê dados administrativos"
 
 admin=$(entrar "$ADMIN_EMAIL" "$ADMIN_PASSWORD"); [ -n "$admin" ] || falhar "primeiro administrador não conseguiu entrar"
 resposta=$(enviar /api/auth/usuarios "$(usuario loja@teste.local RESTAURANTE)" "$admin")
 [ "$(tail -n 1 <<< "$resposta")" = 201 ] || falhar "administrador não conseguiu criar restaurante"
+[ "$(com_token /api/clientes "$admin")" = 200 ] || falhar "administrador não acessa /api/clientes"
 echo "ok: primeiro administrador funciona"

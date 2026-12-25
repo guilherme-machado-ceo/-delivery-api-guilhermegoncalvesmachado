@@ -28,11 +28,28 @@ public class PedidoService implements PedidoServiceInterface {
     @Autowired private RestauranteServiceInterface restauranteService;
     @Autowired private ProdutoServiceInterface produtoService;
     @Autowired private ModelMapper modelMapper;
+    @Autowired private ClienteRepository clienteRepository;
+
+    /** Cadastro de cliente da conta logada; cria um na primeira compra. */
+    private Long clienteDaContaLogada(User conta) {
+        return clienteRepository.findByContaUsuario(conta.getId())
+                .orElseGet(() -> {
+                    // Não vincula pelo email: o cadastro não confirma que o email é da pessoa
+                    if (clienteRepository.existsByEmail(conta.getEmail())) {
+                        throw new BusinessException("Já existe um cliente com este email. Fale com o suporte.");
+                    }
+                    Cliente novo = new Cliente();
+                    novo.setNome(conta.getNome());
+                    novo.setEmail(conta.getEmail());
+                    novo.setContaUsuario(conta.getId());
+                    return clienteRepository.save(novo);
+                })
+                .getId();
+    }
 
     // Métodos para autorização
     public List<PedidoResumoDTO> findByCliente() {
-        Long clienteId = SecurityUtils.getCurrentUserId();
-        return buscarPedidosPorCliente(clienteId);
+        return buscarPedidosPorCliente(null);
     }
 
     public List<PedidoResumoDTO> findByRestaurante() {
@@ -46,14 +63,20 @@ public class PedidoService implements PedidoServiceInterface {
         Pedido pedido = pedidoRepository.findById(pedidoId).orElse(null);
         if (pedido == null || currentUser == null) return false;
         if (SecurityUtils.hasRole("ADMIN")) return true;
-        if (SecurityUtils.hasRole("RESTAURANTE")) return pedido.getRestaurante().getId().equals(currentUser.getRestauranteId());
-        if (SecurityUtils.hasRole("CLIENTE")) return pedido.getCliente().getId().equals(currentUser.getId());
-        return false;
+        if (SecurityUtils.hasRole("RESTAURANTE") && pedido.getRestaurante() != null
+                && pedido.getRestaurante().getId().equals(currentUser.getRestauranteId())) return true;
+        return SecurityUtils.hasRole("CLIENTE") && pedido.getCliente() != null
+                && currentUser.getId().equals(pedido.getCliente().getContaUsuario());
     }
     
     @Override
     public PedidoResponseDTO criarPedido(PedidoDTO dto) {
-        ClienteResponseDTO cliente = clienteService.buscarClientePorId(dto.getClienteId());
+        // Cliente logado só compra em nome próprio, qualquer que seja o clienteId enviado
+        User conta = SecurityUtils.getCurrentUser();
+        Long clienteId = conta != null && SecurityUtils.hasRole("CLIENTE")
+                ? clienteDaContaLogada(conta) : dto.getClienteId();
+        if (clienteId == null) throw new BusinessException("ID do cliente é obrigatório");
+        ClienteResponseDTO cliente = clienteService.buscarClientePorId(clienteId);
         if (!cliente.getAtivo()) throw new BusinessException("Cliente não está ativo");
 
         RestauranteResponseDTO restaurante = restauranteService.buscarRestaurantePorId(dto.getRestauranteId());
@@ -108,7 +131,11 @@ public class PedidoService implements PedidoServiceInterface {
     @Override
     @Transactional(readOnly = true)
     public List<PedidoResumoDTO> buscarPedidosPorCliente(Long clienteId) {
-        if (clienteId == null) clienteId = SecurityUtils.getCurrentUserId();
+        if (clienteId == null) {
+            clienteId = clienteRepository.findByContaUsuario(SecurityUtils.getCurrentUserId())
+                    .map(Cliente::getId).orElse(null);
+            if (clienteId == null) return List.of(); // ainda não comprou
+        }
         clienteService.buscarClientePorId(clienteId);
         List<Pedido> pedidos = pedidoRepository.findByClienteIdOrderByDataPedidoDesc(clienteId);
         return pedidos.stream().map(pedido -> modelMapper.map(pedido, PedidoResumoDTO.class)).collect(Collectors.toList());

@@ -71,3 +71,28 @@ resposta=$(enviar /api/auth/usuarios "$(usuario loja@teste.local RESTAURANTE)" "
 [ "$(tail -n 1 <<< "$resposta")" = 201 ] || falhar "administrador não conseguiu criar restaurante"
 [ "$(com_token /api/clientes "$admin")" = 200 ] || falhar "administrador não acessa /api/clientes"
 echo "ok: primeiro administrador funciona"
+
+# Pedidos: cada cliente só vê e cancela os próprios
+sql() { docker compose exec -T postgres psql -U delivery_user -d deliverytech -qtAc "$1"; }
+sql "INSERT INTO restaurante (nome, categoria, endereco, taxa_entrega, avaliacao, ativo) VALUES ('Loja', 'Lanches', 'Rua A, 1', 5, 5, true)"
+sql "INSERT INTO produto (nome, descricao, preco, categoria, disponivel, restaurante_id) SELECT 'Item', 'Item', 10, 'Lanche', true, id FROM restaurante"
+enviar /api/auth/register "$(usuario vizinho@teste.local CLIENTE)" > /dev/null
+vizinho=$(entrar vizinho@teste.local "$SENHA_TESTE"); [ -n "$vizinho" ] || falhar "segundo cliente não conseguiu entrar"
+pedir() { # token, clienteId enviado -> id do pedido
+    local r
+    r=$(enviar /api/pedidos "{\"clienteId\":$2,\"restauranteId\":$(sql 'SELECT id FROM restaurante'),\"enderecoEntrega\":\"Rua das Flores, 123\",\"cepEntrega\":\"01234-567\",\"itens\":[{\"produtoId\":$(sql 'SELECT id FROM produto'),\"quantidade\":1}]}" "$1")
+    [ "$(tail -n 1 <<< "$r")" = 201 ] || { echo "$r" >&2; return 1; }
+    head -n 1 <<< "$r" | jq -r '.data.id'
+}
+pedido_a=$(pedir "$cliente" 1) || falhar "primeiro cliente não conseguiu pedir"
+pedido_b=$(pedir "$vizinho" 1) || falhar "segundo cliente não conseguiu pedir"
+dono() { sql "SELECT u.email FROM pedido p JOIN cliente c ON c.id = p.cliente_id JOIN usuario u ON u.id = c.usuario_id WHERE p.id = $1"; }
+[ "$(dono "$pedido_b")" = vizinho@teste.local ] || falhar "cliente pediu em nome de outro"
+[ "$(com_token "/api/pedidos/$pedido_a" "$cliente")" = 200 ] || falhar "cliente não vê o próprio pedido"
+[ "$(com_token "/api/pedidos/$pedido_b" "$vizinho")" = 200 ] || falhar "segundo cliente não vê o próprio pedido"
+[ "$(com_token "/api/pedidos/$pedido_b" "$cliente")" = 403 ] || falhar "cliente vê o pedido de outro"
+[ "$(com_token "/api/pedidos/$pedido_a" "$vizinho")" = 403 ] || falhar "cliente vê o pedido de outro"
+[ "$(curl -s -o /dev/null -w '%{http_code}' -X DELETE -H "Authorization: Bearer $vizinho" "http://127.0.0.1:9090/api/pedidos/$pedido_a")" = 403 ] || falhar "cliente cancela o pedido de outro"
+meus=$(curl -s -H "Authorization: Bearer $cliente" http://127.0.0.1:9090/api/pedidos/meus | jq -c '[.data[].id]')
+[ "$meus" = "[$pedido_a]" ] || falhar "lista 'meus pedidos' incorreta: $meus"
+echo "ok: cada cliente só acessa os próprios pedidos"

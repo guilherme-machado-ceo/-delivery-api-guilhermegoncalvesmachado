@@ -14,4 +14,5 @@ public interface ClienteRepository extends JpaRepository<Cliente, Long> {
     boolean existsByEmail(String email);
     List<Cliente> findByAtivo(boolean ativo);
     long countByAtivo(boolean ativo);
+    Optional<Cliente> findByContaUsuario(Long contaUsuario);
 }

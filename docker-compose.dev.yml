@@ -16,7 +16,7 @@ services:
       - SPRING_PROFILES_ACTIVE=docker,dev
       - JAVA_OPTS=-Xmx256m -Xms128m -XX:+UseG1GC -agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005
     ports:
-      - "5005:5005"  # Debug port
+      - "127.0.0.1:5005:5005"  # Debug port
     volumes:
       # Hot reload para desenvolvimento (opcional)
       - ./src:/app/src:ro
@@ -30,7 +30,7 @@ services:
     environment:
       - POSTGRES_DB=deliverytech_dev
     ports:
-      - "5433:5432"  # Porta diferente para não conflitar
+      - "127.0.0.1:5433:5432"  # Porta diferente para não conflitar
     volumes:
       - postgres-dev-data:/var/lib/postgresql/data
       - ./docker/postgres/init-dev.sql:/docker-entrypoint-initdb.d/init-dev.sql:ro
@@ -40,7 +40,7 @@ services:
   # ================================
   redis:
     ports:
-      - "6380:6379"  # Porta diferente para não conflitar
+      - "127.0.0.1:6380:6379"  # Porta diferente para não conflitar
     command: redis-server --appendonly no --maxmemory 128mb --maxmemory-policy allkeys-lru
     volumes:
       - redis-dev-data:/data

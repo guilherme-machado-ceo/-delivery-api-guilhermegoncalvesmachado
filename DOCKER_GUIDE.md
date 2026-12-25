@@ -28,7 +28,7 @@ git --version
 - **RAM:** 4GB disponível
 - **Disk:** 10GB livres
 - **CPU:** 2 cores
-- **Rede:** Portas 80, 3000, 5432, 6379, 9090, 9091 disponíveis
+- **Rede:** Portas 80, 443, 3000, 9090, 9091 disponíveis (em dev, também 5005, 5433, 6380)
 
 ## ⚙️ **Configuração Inicial**
 
@@ -43,9 +43,19 @@ cd delivery-api
 # Copiar arquivo de exemplo
 cp .env.example .env
 
-# Editar configurações (opcional)
+# Preencher DB_PASSWORD, JWT_SECRET e GF_SECURITY_ADMIN_PASSWORD
+# Gere um valor diferente para cada uma: openssl rand -hex 32
 nano .env
 ```
+
+O `./scripts/start.sh` faz isso sozinho quando o `.env` ainda não existe. Sem essas três variáveis, o Compose não sobe.
+
+#### Trocar a senha de um banco existente
+O PostgreSQL só lê a senha do `.env` ao criar o volume. Se o banco já existe, troque a senha dentro dele e use o mesmo valor em `DB_PASSWORD`:
+```bash
+docker exec -it delivery-postgres psql -U delivery_user -d deliverytech -c '\password'
+```
+O Grafana também guarda a senha no volume; troque-a pela tela de perfil.
 
 ### **3. Dar Permissões aos Scripts**
 ```bash
@@ -118,8 +128,8 @@ docker-compose logs -f delivery-api
 - **Aplicação:** http://localhost:9090
 - **Swagger:** http://localhost:9090/swagger-ui/index.html
 - **Health:** http://localhost:9090/actuator/health
-- **Prometheus:** http://localhost:9091
-- **Grafana:** http://localhost:3000 (admin/admin123)
+- **Prometheus:** http://localhost:9091 (só na própria máquina)
+- **Grafana:** http://localhost:3000 (só na própria máquina; senha em `GF_SECURITY_ADMIN_PASSWORD`)
 
 ### **Métricas Disponíveis**
 - **JVM:** Memory, GC, Threads
@@ -311,8 +321,7 @@ JWT_SECRET=sua_chave_jwt_super_secreta
 # No docker-compose.yml
 ports:
   - "${API_PORT:-9090}:8080"      # API
-  - "${DB_PORT:-5432}:5432"       # PostgreSQL
-  - "${REDIS_PORT:-6379}:6379"    # Redis
+  # PostgreSQL e Redis não publicam porta; em dev, só em 127.0.0.1
   - "${NGINX_PORT:-80}:80"        # Nginx
 ```
 

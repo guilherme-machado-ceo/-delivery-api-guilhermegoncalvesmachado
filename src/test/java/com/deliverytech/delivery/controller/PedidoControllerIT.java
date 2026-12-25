@@ -160,7 +160,7 @@ class PedidoControllerIT {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(response.getBody()).isNotNull();
         assertThat(response.getBody().getError().getCode()).contains("VALIDATION");
-        assertThat(response.getBody().getError().getFields()).isNotEmpty();
+        assertThat(response.getBody().getError().getFieldErrors()).isNotEmpty();
 
         // Verificar que não foi persistido
         List<Pedido> pedidosNoBanco = pedidoRepository.findAll();

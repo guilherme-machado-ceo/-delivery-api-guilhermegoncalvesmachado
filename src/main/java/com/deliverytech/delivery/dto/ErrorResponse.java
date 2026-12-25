@@ -70,7 +70,7 @@ public class ErrorResponse {
         return error != null ? error.getDetails() : null;
     }
     
-    public List<String> getErrors() {
+    public List<FieldError> getErrors() {
         return error != null ? error.getFieldErrors() : null;
     }
     

@@ -91,7 +91,7 @@ class GlobalExceptionHandlerTest {
     void deveTratarBusinessExceptionCom400() throws Exception {
         MvcResult result = mockMvc.perform(get("/test/business"))
                 .andExpect(status().isBadRequest())
-                .andExpected(content().contentType(MediaType.APPLICATION_JSON))
+                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                 .andReturn();
 
         String responseBody = result.getResponse().getContentAsString();

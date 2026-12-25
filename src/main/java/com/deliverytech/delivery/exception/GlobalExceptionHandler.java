@@ -20,10 +20,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.NoHandlerFoundException;
 
-import java.time.LocalDateTime;
-import java.util.HashMap;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.stream.Collectors;
 
 @RestControllerAdvice
@@ -39,19 +37,12 @@ public class GlobalExceptionHandler {
         
         logger.warn("Validation error on {}: {}", request.getRequestURI(), ex.getMessage());
         
-        Map<String, String> fieldErrors = new HashMap<>();
-        ex.getBindingResult().getFieldErrors().forEach(error -> 
-            fieldErrors.put(error.getField(), error.getDefaultMessage())
-        );
+        List<FieldError> fieldErrors = ex.getBindingResult().getFieldErrors().stream()
+                .map(error -> new FieldError(error.getField(), error.getDefaultMessage()))
+                .collect(Collectors.toList());
 
-        ErrorResponse errorResponse = ErrorResponse.builder()
-                .timestamp(LocalDateTime.now())
-                .status(HttpStatus.BAD_REQUEST.value())
-                .error("Bad Request")
-                .message("Dados de entrada inválidos")
-                .path(request.getRequestURI())
-                .details(fieldErrors)
-                .build();
+        ErrorResponse errorResponse = new ErrorResponse(
+                new ErrorResponse.ErrorDetails("VALIDATION_ERROR", "Dados de entrada inválidos", fieldErrors));
 
         return ResponseEntity.badRequest().body(errorResponse);
     }
@@ -62,21 +53,15 @@ public class GlobalExceptionHandler {
         
         logger.warn("Constraint violation on {}: {}", request.getRequestURI(), ex.getMessage());
         
-        Map<String, String> violations = new HashMap<>();
+        List<FieldError> violations = new ArrayList<>();
         for (ConstraintViolation<?> violation : ex.getConstraintViolations()) {
             String propertyPath = violation.getPropertyPath().toString();
             String message = violation.getMessage();
-            violations.put(propertyPath, message);
+            violations.add(new FieldError(propertyPath, message));
         }
 
-        ErrorResponse errorResponse = ErrorResponse.builder()
-                .timestamp(LocalDateTime.now())
-                .status(HttpStatus.BAD_REQUEST.value())
-                .error("Bad Request")
-                .message("Violação de restrições de validação")
-                .path(request.getRequestURI())
-                .details(violations)
-                .build();
+        ErrorResponse errorResponse = new ErrorResponse(
+                new ErrorResponse.ErrorDetails("VALIDATION_ERROR", "Violação de restrições de validação", violations));
 
         return ResponseEntity.badRequest().body(errorResponse);
     }
@@ -87,23 +72,18 @@ public class GlobalExceptionHandler {
         
         logger.warn("Custom validation error on {}: {}", request.getRequestURI(), ex.getMessage());
         
-        ErrorResponse.ErrorResponseBuilder builder = ErrorResponse.builder()
-                .timestamp(LocalDateTime.now())
-                .status(HttpStatus.BAD_REQUEST.value())
-                .error("Bad Request")
-                .message(ex.getMessage())
-                .path(request.getRequestURI());
+        ErrorResponse.ErrorDetails details = new ErrorResponse.ErrorDetails(ex.getErrorCode(), ex.getMessage());
 
         if (ex.getFieldErrors() != null) {
-            builder.details(ex.getFieldErrors());
+            details.setFieldErrors(ex.getFieldErrors().entrySet().stream()
+                    .map(error -> new FieldError(error.getKey(), error.getValue()))
+                    .collect(Collectors.toList()));
         } else if (ex.getField() != null) {
-            Map<String, Object> details = new HashMap<>();
-            details.put("field", ex.getField());
-            details.put("rejectedValue", ex.getRejectedValue());
-            builder.details(details);
+            details.setFieldErrors(List.of(
+                    new FieldError(ex.getField(), ex.getRejectedValue(), ex.getMessage())));
         }
 
-        return ResponseEntity.badRequest().body(builder.build());
+        return ResponseEntity.badRequest().body(new ErrorResponse(details));
     }
 
     @ExceptionHandler(EntityNotFoundException.class)

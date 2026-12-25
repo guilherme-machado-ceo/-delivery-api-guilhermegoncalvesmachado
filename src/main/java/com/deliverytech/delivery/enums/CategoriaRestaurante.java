@@ -41,7 +41,13 @@ public enum CategoriaRestaurante {
     LANCHES("Lanches", "🥪"),
 
     @Schema(description = "Saudável")
-    SAUDAVEL("Saudável", "🥑");
+    SAUDAVEL("Saudável", "🥑"),
+
+    @Schema(description = "Bebidas")
+    BEBIDAS("Bebidas", "🥤"),
+
+    @Schema(description = "Outros")
+    OUTROS("Outros", "🍽️");
 
     private final String nome;
     private final String emoji;
@@ -84,6 +90,8 @@ public enum CategoriaRestaurante {
             case DOCES_SOBREMESAS -> "Bolos, tortas e sobremesas";
             case LANCHES -> "Sanduíches e lanches rápidos";
             case SAUDAVEL -> "Pratos saudáveis e funcionais";
+            case BEBIDAS -> "Sucos, refrigerantes e outras bebidas";
+            case OUTROS -> "Outras especialidades";
         };
     }
 
@@ -104,6 +112,8 @@ public enum CategoriaRestaurante {
             case DOCES_SOBREMESAS -> new String[]{"doce", "sobremesa", "bolo", "torta", "açaí"};
             case LANCHES -> new String[]{"lanche", "sanduíche", "wrap", "rápido", "prático"};
             case SAUDAVEL -> new String[]{"saudável", "fit", "light", "natural", "funcional"};
+            case BEBIDAS -> new String[]{"bebida", "suco", "refrigerante"};
+            case OUTROS -> new String[]{"outro", "outras"};
         };
     }
 
@@ -124,6 +134,8 @@ public enum CategoriaRestaurante {
             case DOCES_SOBREMESAS -> "#FF1493";
             case LANCHES -> "#FFA500";
             case SAUDAVEL -> "#00CED1";
+            case BEBIDAS -> "#1E90FF";
+            case OUTROS -> "#808080";
         };
     }
 
@@ -145,7 +157,7 @@ public enum CategoriaRestaurante {
      * Verifica se a categoria é internacional
      */
     public boolean isInternacional() {
-        return this != BRASILEIRA;
+        return this != BRASILEIRA && this != BEBIDAS && this != OUTROS;
     }
 
     /**
@@ -163,6 +175,8 @@ public enum CategoriaRestaurante {
             case ARABE -> 20;
             case VEGETARIANA -> 20;
             case SAUDAVEL -> 15;
+            case BEBIDAS -> 5;
+            case OUTROS -> 25;
             case ITALIANA -> 35;
             case BRASILEIRA -> 40;
         };

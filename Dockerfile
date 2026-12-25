@@ -4,7 +4,7 @@
 # ================================
 # STAGE 1: Build Stage
 # ================================
-FROM openjdk:21-jdk-alpine AS builder
+FROM eclipse-temurin:21-jdk-alpine AS builder
 
 # Metadados da imagem
 LABEL maintainer="DeliveryTech Team"
@@ -43,7 +43,7 @@ RUN ls -la target/
 # ================================
 # STAGE 2: Runtime Stage
 # ================================
-FROM openjdk:21-jre-alpine AS runtime
+FROM eclipse-temurin:21-jre-alpine AS runtime
 
 # Metadados da imagem final
 LABEL maintainer="DeliveryTech Team"

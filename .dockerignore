@@ -73,7 +73,6 @@ logs/
 
 # Arquivos específicos do Maven
 .mvn/wrapper/maven-wrapper.jar
-.mvn/wrapper/maven-wrapper.properties
 
 # Arquivos de relatórios
 RELATORIO_*.md

@@ -1,13 +1,21 @@
 package com.deliverytech.delivery.exception;
 
 import com.deliverytech.delivery.dto.ErrorResponse;
+import com.deliverytech.delivery.repository.UserRepository;
+import com.deliverytech.delivery.security.TokenService;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -18,6 +26,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(GlobalExceptionHandlerTest.TestController.class)
+@AutoConfigureMockMvc(addFilters = false)
+@Import({GlobalExceptionHandlerTest.TestController.class, GlobalExceptionHandlerTest.MetricasDeTeste.class})
 @DisplayName("Testes do GlobalExceptionHandler")
 class GlobalExceptionHandlerTest {
 
@@ -26,6 +36,21 @@ class GlobalExceptionHandlerTest {
 
     @Autowired
     private ObjectMapper objectMapper;
+
+    // O SecurityFilter é carregado pelo @WebMvcTest e depende destes dois
+    @MockBean
+    private TokenService tokenService;
+
+    @MockBean
+    private UserRepository userRepository;
+
+    @TestConfiguration
+    static class MetricasDeTeste {
+        @Bean
+        MeterRegistry meterRegistry() {
+            return new SimpleMeterRegistry();
+        }
+    }
 
     @RestController
     @RequestMapping("/test")

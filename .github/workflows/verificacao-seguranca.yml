@@ -20,6 +20,16 @@ jobs:
       - name: Conferir segredos e portas do Compose
         run: bash scripts/verificar-compose.sh
 
+  subir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Subir API, PostgreSQL e Redis e conferir
+        run: bash scripts/verificar-subida.sh
+
   testes:
     runs-on: ubuntu-latest
     steps:

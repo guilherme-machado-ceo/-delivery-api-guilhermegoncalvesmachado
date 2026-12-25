@@ -42,9 +42,6 @@ ALTER SYSTEM SET default_statistics_target = 100;
 -- Recarregar configurações
 SELECT pg_reload_conf();
 
--- Log de inicialização
-INSERT INTO pg_stat_statements_info (dealloc) VALUES (0) ON CONFLICT DO NOTHING;
-
 -- Mensagem de sucesso
 DO $$
 BEGIN

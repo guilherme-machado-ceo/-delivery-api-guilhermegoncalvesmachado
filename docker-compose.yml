@@ -24,6 +24,8 @@ services:
       - REDIS_HOST=redis
       - REDIS_PORT=6379
       - JWT_SECRET=${JWT_SECRET:?defina JWT_SECRET no arquivo .env}
+      - ADMIN_EMAIL=${ADMIN_EMAIL:-}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-}
       - JAVA_OPTS=-Xmx512m -Xms256m -XX:+UseG1GC
     depends_on:
       postgres:

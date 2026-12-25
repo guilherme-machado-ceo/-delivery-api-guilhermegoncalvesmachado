@@ -29,7 +29,7 @@ public class SecurityFilter extends OncePerRequestFilter {
             var email = tokenService.validateToken(token);
             var user = userRepository.findByEmail(email);
 
-                if (user.isPresent()) {
+                if (user.isPresent() && user.get().isEnabled()) {
                     var authentication = new UsernamePasswordAuthenticationToken(user.get(), null, user.get().getAuthorities());
                     SecurityContextHolder.getContext().setAuthentication(authentication);
                 }

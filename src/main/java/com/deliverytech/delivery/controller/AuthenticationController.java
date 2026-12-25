@@ -1,9 +1,11 @@
 package com.deliverytech.delivery.controller;
 
+import com.deliverytech.delivery.dto.CadastroPublicoRequest;
 import com.deliverytech.delivery.dto.LoginRequest;
 import com.deliverytech.delivery.dto.LoginResponse;
 import com.deliverytech.delivery.dto.RegisterRequest;
 import com.deliverytech.delivery.dto.UserResponse;
+import com.deliverytech.delivery.model.Role;
 import com.deliverytech.delivery.model.User;
 import com.deliverytech.delivery.repository.UserRepository;
 import com.deliverytech.delivery.security.TokenService;
@@ -18,6 +20,8 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.Set;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -49,19 +53,24 @@ public class AuthenticationController {
         return ResponseEntity.ok(new LoginResponse(token, tokenExpiration, userResponse));
     }
 
+    /** Cadastro público: cria sempre um CLIENTE, qualquer que seja o perfil pedido. */
     @PostMapping("/register")
-    public ResponseEntity<?> register(@RequestBody @Valid RegisterRequest registerRequest) {
-        if (userRepository.existsByEmail(registerRequest.email())) {
+    public ResponseEntity<?> register(@RequestBody @Valid CadastroPublicoRequest request) {
+        return criarUsuario(request.nome(), request.email(), request.senha(), Set.of(Role.CLIENTE), null);
+    }
+
+    /** Cria usuário com qualquer perfil. Só para ADMIN (regra no SecurityConfig). */
+    @PostMapping("/usuarios")
+    public ResponseEntity<?> criarUsuarioComPerfil(@RequestBody @Valid RegisterRequest request) {
+        return criarUsuario(request.nome(), request.email(), request.senha(), request.roles(), request.restauranteId());
+    }
+
+    private ResponseEntity<?> criarUsuario(String nome, String email, String senha, Set<Role> roles, Long restauranteId) {
+        if (userRepository.existsByEmail(email)) {
             return ResponseEntity.badRequest().body("Erro: Email já está em uso!");
         }
 
-        User newUser = new User(
-                registerRequest.nome(),
-                registerRequest.email(),
-                passwordEncoder.encode(registerRequest.senha()),
-                registerRequest.roles(),
-                registerRequest.restauranteId()
-        );
+        User newUser = new User(nome, email, passwordEncoder.encode(senha), roles, restauranteId);
 
         userRepository.save(newUser);
 

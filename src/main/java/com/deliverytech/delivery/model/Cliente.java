@@ -16,6 +16,10 @@ public class Cliente {
     private boolean ativo = true;
     private LocalDateTime dataCadastro = LocalDateTime.now();
 
+    /** Id do usuário (tabela usuario) dono deste cadastro. Vazio quando criado por um administrador. */
+    @Column(name = "usuario_id", unique = true)
+    private Long contaUsuario;
+
     // Getters and Setters
     public Long getId() {
         return id;
@@ -63,6 +67,14 @@ public class Cliente {
 
     public void setAtivo(boolean ativo) {
         this.ativo = ativo;
+    }
+
+    public Long getContaUsuario() {
+        return contaUsuario;
+    }
+
+    public void setContaUsuario(Long contaUsuario) {
+        this.contaUsuario = contaUsuario;
     }
 
     public LocalDateTime getDataCadastro() {

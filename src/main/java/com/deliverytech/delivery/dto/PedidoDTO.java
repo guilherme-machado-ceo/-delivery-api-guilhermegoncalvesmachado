@@ -11,9 +11,8 @@ import java.util.List;
 @Schema(description = "DTO para criação de pedido")
 public class PedidoDTO {
 
-    @NotNull(message = "ID do cliente é obrigatório")
     @Positive(message = "ID do cliente deve ser um número positivo")
-    @Schema(description = "ID do cliente", example = "1", required = true)
+    @Schema(description = "Ignorado quando quem pede é um cliente: vale a conta logada", example = "1")
     private Long clienteId;
 
     @NotNull(message = "ID do restaurante é obrigatório")

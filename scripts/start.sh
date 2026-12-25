@@ -49,8 +49,23 @@ log "Iniciando DeliveryTech API em modo: $ENVIRONMENT"
 # Criar arquivo .env se não existir
 if [ ! -f .env ]; then
     warning "Arquivo .env não encontrado. Criando a partir do .env.example..."
-    cp .env.example .env
-    warning "Por favor, revise o arquivo .env antes de continuar."
+    if ! command -v openssl > /dev/null 2>&1; then
+        error "openssl não encontrado. Copie .env.example para .env e preencha as senhas."
+        exit 1
+    fi
+    (umask 077 && cp .env.example .env && chmod 600 .env)
+    for VARIAVEL in DB_PASSWORD JWT_SECRET GF_SECURITY_ADMIN_PASSWORD; do
+        sed -i.bak "s/^${VARIAVEL}=\$/${VARIAVEL}=$(openssl rand -hex 32)/" .env
+    done
+    rm -f .env.bak
+    success "Senhas aleatórias geradas no arquivo .env (ele não vai para o Git)."
+fi
+
+# Recusar os valores que já foram publicados no histórico do repositório
+if grep -qE '^(DB_PASSWORD=delivery_pass123|JWT_SECRET=my-super-secret-jwt-key-for-delivery-tech-api-2025|GF_SECURITY_ADMIN_PASSWORD=admin123)[[:space:]]*$' .env; then
+    error "O .env usa senhas antigas, que são públicas. Troque-as (openssl rand -hex 32)."
+    error "Se o banco já existe, veja 'Trocar a senha de um banco existente' no DOCKER_GUIDE.md."
+    exit 1
 fi
 
 # Configurar arquivos de compose baseado no ambiente
@@ -114,7 +129,7 @@ echo "  - Health Check: http://localhost:9090/actuator/health"
 if [ "$ENVIRONMENT" = "prod" ]; then
     echo "  - Nginx: http://localhost"
     echo "  - Prometheus: http://localhost:9091"
-    echo "  - Grafana: http://localhost:3000 (admin/admin123)"
+    echo "  - Grafana: http://localhost:3000 (usuário admin; senha em GF_SECURITY_ADMIN_PASSWORD, no .env)"
 fi
 
 echo ""

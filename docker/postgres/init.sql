@@ -18,7 +18,8 @@ ALTER DATABASE deliverytech SET search_path TO delivery, public;
 DO $$
 BEGIN
     IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = 'delivery_reader') THEN
-        CREATE ROLE delivery_reader WITH LOGIN PASSWORD 'reader_pass123';
+        -- Sem senha no código: para usar, rode ALTER ROLE delivery_reader LOGIN PASSWORD '...'
+        CREATE ROLE delivery_reader NOLOGIN;
     END IF;
 END
 $$;

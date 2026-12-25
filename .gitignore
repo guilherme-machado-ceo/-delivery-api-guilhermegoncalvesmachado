@@ -49,6 +49,9 @@ Thumbs.db
 *.swo
 
 ### Application specific ###
+.env
+.env.*
+!.env.example
 application-local.properties
 application-prod.properties
 *.pid

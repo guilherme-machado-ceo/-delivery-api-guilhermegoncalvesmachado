@@ -32,3 +32,8 @@ for porta in 5432 6379; do
     if timeout 2 bash -c "</dev/tcp/127.0.0.1/$porta" 2> /dev/null; then falhar "porta $porta aberta"; fi
 done
 echo "ok: banco e cache fechados"
+for tabela in usuario cliente restaurante produto pedido; do
+    total=$(docker compose exec -T postgres psql -U delivery_user -d deliverytech -tAc "SELECT count(*) FROM $tabela")
+    [ "$total" = 0 ] || falhar "tabela $tabela começou com $total registros fictícios"
+done
+echo "ok: banco começa vazio"

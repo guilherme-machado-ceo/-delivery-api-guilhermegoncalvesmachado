@@ -13,7 +13,7 @@ import java.time.LocalDateTime;
 import java.util.Arrays;
 
 @Configuration
-@Profile("!prod & !test")
+@Profile("!prod & !test & !docker")
 public class DataLoader implements CommandLineRunner {
 
     @Autowired

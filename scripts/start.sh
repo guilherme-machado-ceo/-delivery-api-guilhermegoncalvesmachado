@@ -54,7 +54,7 @@ if [ ! -f .env ]; then
         exit 1
     fi
     (umask 077 && cp .env.example .env && chmod 600 .env)
-    for VARIAVEL in DB_PASSWORD JWT_SECRET GF_SECURITY_ADMIN_PASSWORD; do
+    for VARIAVEL in DB_PASSWORD JWT_SECRET ADMIN_PASSWORD GF_SECURITY_ADMIN_PASSWORD; do
         sed -i.bak "s/^${VARIAVEL}=\$/${VARIAVEL}=$(openssl rand -hex 32)/" .env
     done
     rm -f .env.bak

@@ -39,6 +39,7 @@ public class SecurityConfig {
                         // Endpoints públicos especificados
                         .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/register").permitAll()
+                        .requestMatchers("/api/auth/usuarios", "/api/auth/usuarios/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/restaurantes").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/produtos").permitAll()
                         .requestMatchers("/actuator/health").permitAll()

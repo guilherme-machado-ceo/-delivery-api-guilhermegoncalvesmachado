@@ -9,6 +9,8 @@ export DB_PASSWORD JWT_SECRET GF_SECURITY_ADMIN_PASSWORD
 DB_PASSWORD=$(openssl rand -hex 32)
 JWT_SECRET=$(openssl rand -hex 32)
 GF_SECURITY_ADMIN_PASSWORD=$(openssl rand -hex 32)
+export ADMIN_EMAIL=admin@delivery.local ADMIN_PASSWORD
+ADMIN_PASSWORD=$(openssl rand -hex 32)
 
 encerrar() {
     resultado=$?
@@ -32,8 +34,34 @@ for porta in 5432 6379; do
     if timeout 2 bash -c "</dev/tcp/127.0.0.1/$porta" 2> /dev/null; then falhar "porta $porta aberta"; fi
 done
 echo "ok: banco e cache fechados"
-for tabela in usuario cliente restaurante produto pedido; do
+for tabela in cliente restaurante produto pedido; do
     total=$(docker compose exec -T postgres psql -U delivery_user -d deliverytech -tAc "SELECT count(*) FROM $tabela")
     [ "$total" = 0 ] || falhar "tabela $tabela começou com $total registros fictícios"
 done
 echo "ok: banco começa vazio"
+
+# Cadastro: ninguém de fora vira administrador
+SENHA_TESTE=$(openssl rand -hex 16)
+enviar() { # rota, json, [token] -> corpo e, na última linha, o código HTTP
+    curl -s -w '\n%{http_code}' -H 'Content-Type: application/json' ${3:+-H "Authorization: Bearer $3"} -d "$2" "http://127.0.0.1:9090$1"
+}
+entrar() { enviar /api/auth/login "{\"email\":\"$1\",\"password\":\"$2\"}" | head -n 1 | jq -r '.. | .token? // empty' | head -n 1; }
+usuario() { echo "{\"nome\":\"Teste\",\"email\":\"$1\",\"senha\":\"$SENHA_TESTE\",\"roles\":[\"$2\"]}"; }
+
+resposta=$(enviar /api/auth/register "$(usuario intruso@teste.local ADMIN)")
+[ "$(tail -n 1 <<< "$resposta")" = 201 ] || falhar "cadastro público não funcionou"
+[ "$(head -n 1 <<< "$resposta" | jq -c .roles)" = '["CLIENTE"]' ] || falhar "cadastro público aceitou perfil de administrador"
+echo "ok: cadastro público cria só cliente"
+
+cliente=$(entrar intruso@teste.local "$SENHA_TESTE"); [ -n "$cliente" ] || falhar "cliente não conseguiu entrar"
+for token in "" "$cliente"; do
+    case "$(enviar /api/auth/usuarios "$(usuario outro@teste.local ADMIN)" "$token" | tail -n 1)" in
+        401|403) ;; *) falhar "criação de perfil liberada para quem não é administrador" ;;
+    esac
+done
+echo "ok: só administrador cria outros perfis"
+
+admin=$(entrar "$ADMIN_EMAIL" "$ADMIN_PASSWORD"); [ -n "$admin" ] || falhar "primeiro administrador não conseguiu entrar"
+resposta=$(enviar /api/auth/usuarios "$(usuario loja@teste.local RESTAURANTE)" "$admin")
+[ "$(tail -n 1 <<< "$resposta")" = 201 ] || falhar "administrador não conseguiu criar restaurante"
+echo "ok: primeiro administrador funciona"

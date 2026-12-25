@@ -50,6 +50,9 @@ nano .env
 
 O `./scripts/start.sh` faz isso sozinho quando o `.env` ainda não existe. Sem essas três variáveis, o Compose não sobe.
 
+#### Primeiro administrador
+Na subida, se não houver nenhum administrador, a API cria um com `ADMIN_EMAIL` e `ADMIN_PASSWORD` do `.env`. O cadastro público (`POST /api/auth/register`) cria sempre um `CLIENTE`. Os outros perfis são criados por um administrador em `POST /api/auth/usuarios`.
+
 #### Trocar a senha de um banco existente
 O PostgreSQL só lê a senha do `.env` ao criar o volume. Se o banco já existe, troque a senha dentro dele e use o mesmo valor em `DB_PASSWORD`:
 ```bash
